@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Math Blast — Block & Probability</title>
+<style>
+:root{--ink:#302943;--muted:#786f87;--pink:#ff83b6;--purple:#8d72c7;--bg:#f5f0ff;--line:#e9e0f2}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#fceaf3,#f0edff 60%,#e8f7f1);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);min-height:100vh}
+header{text-align:center;padding:20px 14px 8px}h1{margin:7px 0 3px;font-size:clamp(28px,6vw,40px)}header p{margin:0;color:var(--muted);font-size:14px}
+main{max-width:620px;margin:auto;padding:12px 14px 30px}.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stat{background:#ffffffd9;border:1px solid white;border-radius:14px;padding:9px 5px;text-align:center;font-size:12px;color:var(--muted)}.stat b{display:block;color:var(--ink);font-size:20px}
+.card{background:#ffffffdf;border:1px solid white;border-radius:22px;padding:15px;box-shadow:0 12px 32px #58416b14}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:10px}.chip{background:#f3eafa;border-radius:99px;padding:6px 10px;font-size:12px;font-weight:800}
+#board{width:min(100%,390px);aspect-ratio:1;margin:14px auto;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;background:#e9e1f2;padding:7px;border-radius:14px;touch-action:manipulation}
+.cell{border:0;border-radius:6px;background:#fffafd;aspect-ratio:1;min-width:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px #e7ddec}
+.cell.filled{background:var(--c);box-shadow:inset 0 -3px #00000013,inset 0 0 0 1px #ffffff70}
+.cell.preview{outline:2px solid #44345c;outline-offset:-2px;filter:brightness(1.08)}
+.cell:focus-visible{outline:3px solid #483568}
+.instructions{text-align:center;color:var(--muted);font-size:13px;line-height:1.45;margin:3px 0 10px}
+.question{background:#fff4fa;border:1px solid #f8d5e5;border-radius:16px;padding:12px;margin:12px 0}
+.question small{font-weight:800;color:#a44d7a;letter-spacing:.04em}.question p{font-weight:750;margin:6px 0 10px}
+.options{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.opt{border:1px solid #e6d9eb;border-radius:11px;background:white;padding:10px 6px;font:inherit;font-weight:700;color:var(--ink);cursor:pointer}.opt:disabled{opacity:.55;cursor:default}.opt.good{background:#e7fbf1;border-color:#70c5a2}.opt.bad{background:#fff0f3;border-color:#e79ab2}
+#message{font-size:13px;line-height:1.45;min-height:20px;color:var(--muted);margin-top:9px}
+.pieces{display:flex;gap:9px;justify-content:center;align-items:center;margin:12px 0 5px;flex-wrap:wrap}
+.piece{background:#fff;border:2px solid #e9dff0;border-radius:13px;padding:9px;cursor:pointer;min-width:88px;min-height:76px;display:flex;align-items:center;justify-content:center}
+.piece.selected{border-color:var(--purple);background:#f5efff;box-shadow:0 0 0 2px #d9c9f3}
+.mini{display:grid;gap:2px}.mini span{width:15px;height:15px;border-radius:3px;background:var(--c)}
+.controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px}.btn{border:0;border-radius:12px;padding:11px 16px;background:var(--purple);color:white;font:inherit;font-weight:800;cursor:pointer}.btn.secondary{background:#eee7f5;color:var(--ink)}.btn:disabled{opacity:.4;cursor:default}
+.overlay{position:fixed;inset:0;background:#30243f88;display:grid;place-items:center;padding:18px;z-index:3}.modal{max-width:390px;width:100%;background:#fff;border-radius:22px;padding:23px;text-align:center;box-shadow:0 20px 60px #261b3b44}.modal h2{margin:6px 0}.modal p{color:var(--muted);line-height:1.5}.hidden{display:none!important}
+footer{text-align:center;font-size:11px;color:#897f96;margin-top:12px}
+@media(max-width:390px){#board{gap:3px;padding:5px}.cell{border-radius:4px}.card{padding:11px}.piece{min-width:76px}}
+</style></head>
+<body>
+<header><div>🧩 ✨ 🌸</div><h1>Math Blast</h1><p>Susun blok, pecahkan soal peluang, raih skor tertinggi!</p></header>
+<main>
+<div class="hud">
+ <div class="stat">🏆 SKOR<b id="score">0</b></div>
+ <div class="stat">🧹 BARIS HILANG<b id="lines">0</b></div>
+ <div class="stat">❤️ NYAWA<b id="lives">3</b></div>
+</div>
+<section class="card">
+ <div class="topline"><b>Area permainan</b><span class="chip">8 × 8 BLOCK GRID</span></div>
+ <p class="instructions">Pilih bentuk blok di bawah, lalu sentuh kotak pada papan untuk meletakkan blok. Penuhi satu baris atau kolom untuk menghapusnya!</p>
+ <div id="board" aria-label="Papan permainan 8 kali 8"></div>
+ <div class="topline"><b>Pilih bentuk blok</b><span class="chip" id="turn">Giliran 1</span></div>
+ <div class="pieces" id="pieces"></div>
+ <div class="controls"><button class="btn secondary" id="reset">Mulai ulang</button></div>
+ <div class="question">
+  <small>🧠 TANTANGAN PELUANG</small>
+  <p id="qtext">Jawab soal untuk mendapatkan kesempatan bonus!</p>
+  <div class="options" id="options"></div>
+  <div id="message" role="status">Jawaban benar memberi bonus 30 poin. Jawaban salah mengurangi satu nyawa.</div>
+ </div>
+</section>
+<footer>Game edukasi Matematika Wajib Kelas XII • Blok dan peluang</footer>
+</main>
+<div class="overlay" id="overlay"><div class="modal"><div style="font-size:48px">🧩🌸</div><h2>Selamat datang di Math Blast!</h2><p>Letakkan bentuk blok di papan. Lengkapi satu baris atau kolom agar terhapus dan mendapat poin. Jawab soal peluang untuk bonus 30 poin. Kamu punya 3 nyawa!</p><button class="btn" id="start">Mulai bermain</button></div></div>
+<div class="overlay hidden" id="end"><div class="modal"><div style="font-size:48px" id="endicon">🏆</div><h2>Permainan selesai!</h2><p id="endtext"></p><button class="btn" id="again">Main lagi</button></div></div>
+<script>
+const N=8, colors=["#ff83b6","#8e79d2","#66bda5","#f4bd66","#75a9df","#e78c9a"];
+const shapes=[[[0,0]],[[0,0],[0,1]],[[0,0],[1,0]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[1,0],[1,1]],[[0,0],[0,1],[0,2],[1,1]],[[0,0],[1,0],[1,1]],[[0,1],[1,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]]];
+const questions=[
+ ["Sebuah dadu bersisi enam dilempar sekali. Peluang muncul angka genap adalah ...",["1/6","1/3","1/2","2/3"],2,"Angka genap: 2, 4, 6. Jadi 3 dari 6 kemungkinan = 1/2."],
+ ["Dalam kantong ada 3 bola merah dan 2 bola biru. Peluang mengambil bola biru adalah ...",["2/5","3/5","1/2","1/5"],0,"Ada 2 bola biru dari total 5 bola. Peluang = 2/5."],
+ ["Satu koin dilempar sekali. Peluang muncul sisi angka adalah ...",["0","1/4","1/2","1"],2,"Ada dua hasil setara: angka atau gambar. Peluang angka = 1/2."],
+ ["Peluang hujan hari ini 0,3. Peluang tidak hujan adalah ...",["0,3","0,5","0,7","1,3"],2,"Peluang komplemen = 1 − 0,3 = 0,7."],
+ ["Dari angka 1 sampai 10 dipilih satu secara acak. Peluang terpilih bilangan prima adalah ...",["2/10","3/10","4/10","5/10"],2,"Bilangan prima: 2, 3, 5, 7. Jadi 4/10."],
+ ["Peluang menang permainan 1/4. Jika dimainkan 20 kali, frekuensi harapan menang adalah ...",["4","5","10","15"],1,"Frekuensi harapan = n × P = 20 × 1/4 = 5."],
+ ["Dua koin dilempar bersamaan. Banyak anggota ruang sampelnya adalah ...",["2","3","4","6"],2,"Ruang sampel: AA, AG, GA, GG. Jadi ada 4 hasil."],
+ ["Satu kartu bernomor 1–8 dipilih acak. Peluang mendapat angka lebih dari 5 adalah ...",["1/8","2/8","3/8","5/8"],2,"Angka lebih dari 5 adalah 6, 7, 8. Koreksi: ada 3 hasil dari 8, jadi 3/8."]
+];
+let grid,score,lines,lives,turn,selected,available,qIndex,answered,playing;
+const $=id=>document.getElementById(id);
+function newGame(){grid=Array.from({length:N},()=>Array(N).fill(null));score=0;lines=0;lives=3;turn=1;selected=0;qIndex=0;answered=false;playing=true;available=[];makePieces();draw();showQuestion();update();$("end").classList.add("hidden");$("overlay").classList.add("hidden")}
+function makePieces(){available=Array.from({length:3},()=>({shape:shapes[Math.floor(Math.random()*shapes.length)],color:colors[Math.floor(Math.random()*colors.length)]}));selected=0;drawPieces()}
+function draw(){const b=$("board");b.innerHTML="";for(let r=0;r<N;r++)for(let c=0;c<N;c++){let el=document.createElement("button");el.className="cell"+(grid[r][c]?" filled":"");if(grid[r][c])el.style.setProperty("--c",grid[r][c]);el.setAttribute("aria-label",`Baris ${r+1}, kolom ${c+1}`);el.onclick=()=>place(r,c);b.appendChild(el)}}
+function drawPieces(){$("pieces").innerHTML="";available.forEach((p,i)=>{let btn=document.createElement("button");btn.className="piece"+(selected===i?" selected":"");btn.disabled=!p;btn.onclick=()=>{selected=i;drawPieces()};if(p){let maxR=Math.max(...p.shape.map(x=>x[0]))+1,maxC=Math.max(...p.shape.map(x=>x[1]))+1;let mini=document.createElement("span");mini.className="mini";mini.style.gridTemplateColumns=`repeat(${maxC},15px)`;for(let r=0;r<maxR;r++)for(let c=0;c<maxC;c++){let s=document.createElement("span");if(p.shape.some(x=>x[0]===r&&x[1]===c))s.style.setProperty("--c",p.color);else s.style.visibility="hidden";mini.appendChild(s)}btn.appendChild(mini)}else btn.textContent="✓";$("pieces").appendChild(btn)})}
+function canPlace(shape,r,c){return shape.every(([dr,dc])=>r+dr<N&&c+dc<N&&!grid[r+dr][c+dc])}
+function place(r,c){if(!playing||!available[selected])return;let p=available[selected];if(!canPlace(p.shape,r,c)){ $("message").textContent="Bentuknya tidak muat di posisi itu. Coba kotak lain!";return}p.shape.forEach(([dr,dc])=>grid[r+dr][c+dc]=p.color);let full=[];for(let i=0;i<N;i++){if(grid[i].every(Boolean))full.push(["r",i]);if(grid.every(row=>row[i]))full.push(["c",i])}full.forEach(([type,i])=>{if(type==="r")grid[i].fill(null);else for(let r=0;r<N;r++)grid[r][i]=null});if(full.length){lines+=full.length;score+=full.length*100+ p.shape.length*5;$("message").textContent=`Mantap! ${full.length} baris/kolom terhapus. +${full.length*100+p.shape.length*5} poin.`}else{score+=p.shape.length*5;$("message").textContent=`Blok berhasil diletakkan. +${p.shape.length*5} poin.`}available[selected]=null;turn++;if(available.every(x=>!x))makePieces();else{let next=available.findIndex(x=>x);if(next>=0)selected=next;drawPieces()}draw();update();if(!hasMove())endGame("Tidak ada bentuk yang bisa diletakkan lagi.");}
+function hasMove(){return available.some(p=>p&&p.shape.some(()=>true)&&grid.some((row,r)=>row.some((_,c)=>canPlace(p.shape,r,c))))}
+function showQuestion(){let q=questions[qIndex%questions.length];$("qtext").textContent=q[0];$("options").innerHTML="";q[1].forEach((o,i)=>{let b=document.createElement("button");b.className="opt";b.textContent=String.fromCharCode(65+i)+". "+o;b.onclick=()=>answer(i);$("options").appendChild(b)});answered=false}
+function answer(i){if(answered||!playing)return;answered=true;let q=questions[qIndex%questions.length],buttons=[...$("options").children];buttons.forEach((b,j)=>{b.disabled=true;if(j===q[2])b.classList.add("good");if(j===i&&i!==q[2])b.classList.add("bad")});if(i===q[2]){score+=30;$("message").textContent="🎉 Betul! +30 poin. "+q[3]}else{lives--;$("message").textContent="Belum tepat. "+q[3]+" (-1 nyawa)"}qIndex++;update();if(lives<=0){endGame("Nyawamu habis.");return}setTimeout(()=>{if(playing)showQuestion()},1600)}
+function update(){$("score").textContent=score;$("lines").textContent=lines;$("lives").textContent=lives;$("turn").textContent="Giliran "+turn}
+function endGame(reason){playing=false;$("endtext").textContent=reason+" Skor akhir kamu: "+score+" poin, dengan "+lines+" baris/kolom terhapus.";$("end").classList.remove("hidden")}
+$("start").onclick=newGame;$("reset").onclick=()=>{if(confirm("Mulai ulang permainan dari awal?"))newGame()};$("again").onclick=newGame;
+</script></body></html>
